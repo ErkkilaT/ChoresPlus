@@ -26,11 +26,16 @@ public class UserService {
     @Autowired
     private UserMapper userMapper;
 
-    public UserDto register(RegisterDto registerDto){
+    public AuthResponseDto register(RegisterDto registerDto){
         User user = userMapper.toEntity(registerDto);
         user.setPassword(encoder.encode(registerDto.getPassword()));
         User savedUser = repo.save(user);
-        return userMapper.toUserDto(savedUser);
+        String token = jwtService.generateToken(savedUser.getEmail());
+        UserDto userDto = userMapper.toUserDto(savedUser);
+        AuthResponseDto authResponseDto = new AuthResponseDto();
+        authResponseDto.setUserDto(userDto);
+        authResponseDto.setToken(token);
+        return authResponseDto;
     }
     public AuthResponseDto verify(LoginDto loginDto){
         User user = repo.findByEmail(loginDto.getEmail());

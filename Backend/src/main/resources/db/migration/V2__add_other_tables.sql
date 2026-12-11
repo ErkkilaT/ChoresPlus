@@ -12,8 +12,8 @@ CREATE TABLE household_members
     household_id UUID NOT NULL,
     user_id UUID NOT NULL,
     PRIMARY KEY (household_id, user_id),
-    FOREIGN KEY (household_id) REFERENCES households(id),
-    FOREIGN KEY (user_id) REFERENCES users(id)
+    FOREIGN KEY (household_id) REFERENCES households(id) ON DELETE CASCADE,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
 
 
@@ -27,10 +27,10 @@ CREATE TABLE shopping_list_items
     purchased_at TIMESTAMPTZ,
     household_id UUID NOT NULL,
     purchased_by_id UUID,
-    added_by_id UUID NOT NULL,
-    FOREIGN KEY (household_id) REFERENCES households(id),
-    FOREIGN KEY (purchased_by_id) REFERENCES users(id),
-    FOREIGN KEY (added_by_id) REFERENCES users(id)
+    added_by_id UUID,
+    FOREIGN KEY (household_id) REFERENCES households(id) ON DELETE CASCADE,
+    FOREIGN KEY (purchased_by_id) REFERENCES users(id) ON DELETE SET NULL,
+    FOREIGN KEY (added_by_id) REFERENCES users(id) ON DELETE SET NULL
 );
 
 CREATE TABLE chores
@@ -44,16 +44,17 @@ CREATE TABLE chores
     recurrence_type VARCHAR(20) NOT NULL CHECK (recurrence_type IN ('NONE', 'DAILY', 'WEEKLY', 'MONTHLY')),
     recurrence_day_of_week INT,
     recurrence_day_of_month INT,
-    recurrence_interval INT NOT NULL DEFAUlT 1,
+    recurrence_interval INT NOT NULL DEFAULT 1,
     CHECK (recurrence_interval > 0),
     CHECK (recurrence_day_of_week IS NULL OR recurrence_day_of_week BETWEEN 1 AND 7),
     CHECK (recurrence_day_of_month IS NULL OR recurrence_day_of_month BETWEEN 1 AND 31),
     household_id UUID NOT NULL,
-    created_by_id UUID NOT NULL,
+    created_by_id UUID,
     assigned_to_id UUID,
-    FOREIGN KEY (household_id) REFERENCES households(id),
-    FOREIGN KEY (created_by_id) REFERENCES users(id),
-    FOREIGN KEY (assigned_to_id) REFERENCES users(id)
+    FOREIGN KEY (household_id) REFERENCES households(id) ON DELETE CASCADE,
+    FOREIGN KEY (created_by_id) REFERENCES users(id) ON DELETE SET NULL,
+    FOREIGN KEY (assigned_to_id) REFERENCES users(id) ON DELETE SET NULL
+
 );
 
 CREATE TABLE chore_occurrences
@@ -65,15 +66,24 @@ CREATE TABLE chore_occurrences
     UNIQUE (chore_id, due_date),
     chore_id UUID NOT NULL,
     completed_by_id UUID,
-    FOREIGN KEY (completed_by_id) REFERENCES users(id),
-    CONSTRAINT delete_occurences_on_parent_delete
-        FOREIGN KEY (chore_id)
-            REFERENCES chores(id)
-            ON DELETE CASCADE
+    FOREIGN KEY (completed_by_id) REFERENCES users(id) ON DELETE SET NULL,
+    FOREIGN KEY (chore_id) REFERENCES chores(id) ON DELETE CASCADE
 );
 
 
 ALTER TABLE users
-ADD CONSTRAINT fk_users_active_household
-FOREIGN KEY (active_household_id)
-REFERENCES households(id);
+    ADD CONSTRAINT fk_users_active_household
+        FOREIGN KEY (active_household_id)
+            REFERENCES households(id)
+            ON DELETE SET NULL;
+
+
+
+CREATE INDEX idx_shopping_list_items_household_id
+    ON shopping_list_items(household_id);
+CREATE INDEX idx_chores_household_id
+    ON chores(household_id);
+CREATE INDEX idx_chores_assigned_to_id
+    ON chores(assigned_to_id);
+CREATE INDEX idx_household_members_user_id
+    ON household_members(user_id);

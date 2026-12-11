@@ -20,7 +20,7 @@ public class AuthController {
 
 
     @PostMapping("/register")
-    public UserDto register(@RequestBody RegisterDto registerDto){
+    public AuthResponseDto register(@RequestBody RegisterDto registerDto){
         return service.register(registerDto);
     }
     @PostMapping("/login")

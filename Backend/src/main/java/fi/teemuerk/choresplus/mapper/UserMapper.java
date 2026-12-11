@@ -13,6 +13,7 @@ public class UserMapper {
         userDto.setId(user.getId());
         userDto.setEmail(user.getEmail());
         userDto.setName(user.getName());
+        userDto.setActiveHouseholdId(user.getActiveHouseholdId());
         return userDto;
     }
 //    public RegisterDto toRegisterDto(User user){
